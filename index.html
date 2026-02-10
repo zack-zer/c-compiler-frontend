@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Online C Compiler</title>
+
+<style>
+:root {
+    --bg: #0f172a;
+    --panel: #020617;
+    --border: #1e293b;
+    --accent: #22c55e;
+    --text: #e5e7eb;
+    --muted: #94a3b8;
+}
+
+* { box-sizing: border-box; }
+
+body {
+    margin: 0;
+    height: 100vh;
+    background: var(--bg);
+    color: var(--text);
+    font-family: "JetBrains Mono", monospace;
+}
+
+/* HEADER */
+header {
+    background: var(--panel);
+    padding: 14px 20px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 1px solid var(--border);
+}
+
+header h1 {
+    font-size: 18px;
+    margin: 0;
+}
+
+/* LAYOUT */
+.container {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    height: calc(100vh - 56px);
+}
+
+/* PANELS */
+.panel {
+    display: flex;
+    flex-direction: column;
+    border-right: 1px solid var(--border);
+}
+
+.panel:last-child {
+    border-right: none;
+}
+
+.panel-header {
+    padding: 8px 12px;
+    background: var(--panel);
+    border-bottom: 1px solid var(--border);
+    font-size: 13px;
+    color: var(--muted);
+}
+
+/* MONACO CONTAINER */
+#editor {
+    flex: 1;
+}
+
+/* RIGHT SIDE */
+.right {
+    display: flex;
+    flex-direction: column;
+}
+
+/* INPUT */
+#input {
+    height: 60px;
+    background: var(--panel);
+    color: var(--text);
+    border: none;
+    padding: 10px;
+    resize: none;
+    outline: none;
+    font-family: monospace;
+    font-size: 13px;
+    border-top: 1px solid var(--border);
+}
+
+/* RUN BAR */
+.run-bar {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px;
+    background: var(--panel);
+    border-top: 1px solid var(--border);
+}
+
+button {
+    background: var(--accent);
+    color: #022c22;
+    border: none;
+    padding: 10px 18px;
+    font-size: 14px;
+    font-weight: bold;
+    border-radius: 6px;
+    cursor: pointer;
+}
+
+button:hover {
+    background: #16a34a;
+}
+
+/* OUTPUT */
+pre {
+    flex: 1;
+    background: var(--panel);
+    margin: 0;
+    padding: 14px;
+    white-space: pre-wrap;
+    overflow-y: auto;
+    font-size: 14px;
+}
+</style>
+</head>
+
+<body>
+
+<header>
+    <h1>Online C Compiler</h1>
+    <span style="color:var(--muted); font-size:13px;">GCC • VS Code Editor</span>
+</header>
+
+<div class="container">
+
+    <!-- CODE -->
+    <div class="panel">
+        <div class="panel-header">C Source Code</div>
+        <div id="editor"></div>
+    </div>
+
+    <!-- RIGHT -->
+    <div class="right">
+        <div class="panel-header">Program Input (stdin)</div>
+        <textarea id="input" placeholder=></textarea>
+
+        <div class="run-bar">
+            <button id="runBtn">▶ Run</button>
+        </div>
+
+        <pre id="output">Output will appear here...</pre>
+    </div>
+
+</div>
+
+<!-- MONACO -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/monaco-editor/0.45.0/min/vs/loader.min.js"></script>
+<script>
+require.config({
+    paths: {
+        vs: "https://cdnjs.cloudflare.com/ajax/libs/monaco-editor/0.45.0/min/vs"
+    }
+});
+
+let editor;
+
+require(["vs/editor/editor.main"], function () {
+    editor = monaco.editor.create(document.getElementById("editor"), {
+        value: `#include <stdio.h>
+
+int main() {
+    int a, b;
+    scanf("%d %d", &a, &b);
+    printf("Sum = %d\\n", a + b);
+    return 0;
+}`,
+        language: "c",
+        theme: "vs-dark",
+        fontSize: 14,
+        minimap: { enabled: false },
+        automaticLayout: true
+    });
+});
+
+const runBtn = document.getElementById("runBtn");
+const output = document.getElementById("output");
+const inputArea = document.getElementById("input");
+
+runBtn.addEventListener("click", async () => {
+    output.textContent = "Running...\n";
+
+    try {
+        const res = await fetch("https://c-compiler-backend-production.up.railway.app/run", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+                code: editor.getValue(),
+                input: inputArea.value
+            })
+        });
+
+        const data = await res.json();
+        output.textContent = data.output || "";
+
+    } catch (err) {
+        output.textContent = "Error connecting to server";
+    }
+});
+</script>
+
+</body>
+</html>

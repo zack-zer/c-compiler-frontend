@@ -2,31 +2,35 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Online C Compiler</title>
 
 <style>
 :root {
-    --bg: #0f172a;
-    --panel: #020617;
+    --bg: #020617;
+    --panel: #0f172a;
+    --surface: #111c31;
     --border: #1e293b;
     --accent: #22c55e;
+    --accent-hover: #16a34a;
     --text: #e5e7eb;
     --muted: #94a3b8;
+    --danger: #f43f5e;
 }
 
 * { box-sizing: border-box; }
 
 body {
     margin: 0;
-    height: 100vh;
-    background: var(--bg);
+    min-height: 100vh;
+    background: radial-gradient(circle at top right, #0b1224 0%, var(--bg) 52%);
     color: var(--text);
-    font-family: "JetBrains Mono", monospace;
+    font-family: "JetBrains Mono", "Fira Code", monospace;
 }
 
-/* HEADER */
 header {
-    background: var(--panel);
+    background: rgba(15, 23, 42, 0.95);
+    backdrop-filter: blur(4px);
     padding: 14px 20px;
     display: flex;
     justify-content: space-between;
@@ -39,125 +43,158 @@ header h1 {
     margin: 0;
 }
 
-/* LAYOUT */
+.badge {
+    color: var(--muted);
+    font-size: 13px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 100px;
+    padding: 5px 10px;
+}
+
 .container {
     display: grid;
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: minmax(420px, 2fr) minmax(320px, 1fr);
     height: calc(100vh - 56px);
 }
 
-/* PANELS */
-.panel {
+.panel,
+.right {
     display: flex;
     flex-direction: column;
+    min-height: 0;
+}
+
+.panel {
     border-right: 1px solid var(--border);
 }
 
-.panel:last-child {
-    border-right: none;
-}
-
 .panel-header {
-    padding: 8px 12px;
-    background: var(--panel);
+    padding: 10px 12px;
+    background: rgba(15, 23, 42, 0.9);
     border-bottom: 1px solid var(--border);
     font-size: 13px;
     color: var(--muted);
 }
 
-/* MONACO CONTAINER */
 #editor {
     flex: 1;
+    min-height: 0;
 }
 
-/* RIGHT SIDE */
-.right {
-    display: flex;
-    flex-direction: column;
-}
-
-/* INPUT */
 #input {
-    height: 60px;
+    min-height: 98px;
     background: var(--panel);
     color: var(--text);
     border: none;
-    padding: 10px;
-    resize: none;
+    border-bottom: 1px solid var(--border);
+    padding: 12px;
+    resize: vertical;
     outline: none;
-    font-family: monospace;
+    font-family: inherit;
     font-size: 13px;
-    border-top: 1px solid var(--border);
+    line-height: 1.5;
 }
 
-/* RUN BAR */
 .run-bar {
     display: flex;
     align-items: center;
     gap: 10px;
     padding: 10px;
     background: var(--panel);
-    border-top: 1px solid var(--border);
+    border-bottom: 1px solid var(--border);
 }
 
 button {
-    background: var(--accent);
-    color: #022c22;
+    background: linear-gradient(145deg, #2ddf71, var(--accent));
+    color: #03230f;
     border: none;
     padding: 10px 18px;
     font-size: 14px;
     font-weight: bold;
-    border-radius: 6px;
+    border-radius: 7px;
     cursor: pointer;
 }
 
-button:hover {
-    background: #16a34a;
+button:hover { background: linear-gradient(145deg, #3af382, var(--accent-hover)); }
+button:disabled {
+    opacity: 0.65;
+    cursor: wait;
 }
 
-/* OUTPUT */
-pre {
+#status {
+    font-size: 12px;
+    color: var(--muted);
+}
+
+.output-wrap {
     flex: 1;
+    min-height: 0;
     background: var(--panel);
+}
+
+pre {
     margin: 0;
+    height: 100%;
     padding: 14px;
     white-space: pre-wrap;
     overflow-y: auto;
     font-size: 14px;
+    line-height: 1.5;
+}
+
+.output-running { color: #38bdf8; }
+.output-error { color: var(--danger); }
+.output-ok { color: #86efac; }
+
+@media (max-width: 960px) {
+    .container {
+        grid-template-columns: 1fr;
+        height: auto;
+        min-height: calc(100vh - 56px);
+    }
+
+    .panel {
+        min-height: 55vh;
+        border-right: none;
+        border-bottom: 1px solid var(--border);
+    }
+
+    .right {
+        min-height: 45vh;
+    }
 }
 </style>
 </head>
 
 <body>
-
 <header>
     <h1>Online C Compiler</h1>
-    <span style="color:var(--muted); font-size:13px;">GCC • VS Code Editor</span>
+    <span class="badge">GCC • stdin • VS Code style</span>
 </header>
 
 <div class="container">
-
-    <!-- CODE -->
-    <div class="panel">
+    <section class="panel" aria-label="Source panel">
         <div class="panel-header">C Source Code</div>
         <div id="editor"></div>
-    </div>
+    </section>
 
-    <!-- RIGHT -->
-    <div class="right">
+    <section class="right" aria-label="Execution panel">
         <div class="panel-header">Program Input (stdin)</div>
-        <textarea id="input" placeholder=></textarea>
+        <textarea id="input" placeholder="Type values that your C program reads from stdin..."></textarea>
 
         <div class="run-bar">
             <button id="runBtn">▶ Run</button>
+            <span id="status">Ready</span>
         </div>
 
-        <pre id="output">Output will appear here...</pre>
-    </div>
-
+        <div class="panel-header">Output</div>
+        <div class="output-wrap">
+            <pre id="output" class="output-ok">Run your code to see output...</pre>
+        </div>
+    </section>
 </div>
 
-<!-- MONACO -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/monaco-editor/0.45.0/min/vs/loader.min.js"></script>
 <script>
 require.config({
@@ -172,7 +209,7 @@ require(["vs/editor/editor.main"], function () {
     editor = monaco.editor.create(document.getElementById("editor"), {
         value: `#include <stdio.h>
 
-int main() {
+int main(void) {
     int a, b;
     scanf("%d %d", &a, &b);
     printf("Sum = %d\\n", a + b);
@@ -181,20 +218,38 @@ int main() {
         language: "c",
         theme: "vs-dark",
         fontSize: 14,
+        fontLigatures: true,
         minimap: { enabled: false },
-        automaticLayout: true
+        automaticLayout: true,
+        padding: { top: 12, bottom: 12 },
+        scrollBeyondLastLine: false
     });
 });
 
 const runBtn = document.getElementById("runBtn");
 const output = document.getElementById("output");
+const status = document.getElementById("status");
 const inputArea = document.getElementById("input");
+const API_URL = "https://c-compiler-backend-production.up.railway.app/run";
+
+function setOutput(message, stateClass) {
+    output.classList.remove("output-running", "output-error", "output-ok");
+    output.classList.add(stateClass);
+    output.textContent = message;
+}
 
 runBtn.addEventListener("click", async () => {
-    output.textContent = "Running...\n";
+    if (!editor) {
+        setOutput("Editor is still loading, please wait a second...", "output-error");
+        return;
+    }
+
+    runBtn.disabled = true;
+    status.textContent = "Compiling and running with GCC...";
+    setOutput("Running program...", "output-running");
 
     try {
-        const res = await fetch("https://c-compiler-backend-production.up.railway.app/run", {
+        const res = await fetch(API_URL, {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({
@@ -203,14 +258,24 @@ runBtn.addEventListener("click", async () => {
             })
         });
 
-        const data = await res.json();
-        output.textContent = data.output || "";
+        if (!res.ok) {
+            throw new Error(`Server returned ${res.status}`);
+        }
 
+        const data = await res.json();
+        const text = typeof data.output === "string" && data.output.length > 0
+            ? data.output
+            : "(Program finished with no output)";
+
+        setOutput(text, "output-ok");
+        status.textContent = "Finished";
     } catch (err) {
-        output.textContent = "Error connecting to server";
+        setOutput(`Error: Unable to run code right now. ${err.message}`, "output-error");
+        status.textContent = "Run failed";
+    } finally {
+        runBtn.disabled = false;
     }
 });
 </script>
-
 </body>
 </html>
